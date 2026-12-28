@@ -22,7 +22,7 @@ button:disabled{opacity:.55}
 <body>
 <div class="card">
 <h2>بيانات طلاب طنطا الكهربية</h2>
-<p class="muted">املأ بياناتك بدقة وارفع صورتك وصورة البطاقة. اسمك بالكامل واسم الأم بالكامل للتأكد من صاحب البيانات.</p>
+<p class="muted">املأ البيانات المطلوبة بدقة. اسمك بالكامل واسم الأم بالكامل للتأكد من صاحب البيانات.</p>
 <form id="f">
 <label>اسم الطالب بالكامل <span class="req">*</span></label><input name="name" required autocomplete="name">
 <label>اسم الأم بالكامل <span class="req">*</span></label><input name="mother" required>
@@ -30,27 +30,35 @@ button:disabled{opacity:.55}
 <select name="section"><option>عام</option><option>خدمات</option><option>عمال</option></select>
 <label>الصف <span class="req">*</span></label>
 <select name="grade"><option value="1">الصف الأول</option><option value="2">الصف الثاني</option><option value="3">الصف الثالث</option></select>
-<label>تاريخ الميلاد</label><input name="birth_date" type="date">
-<label>الرقم القومي</label><input name="national_id" inputmode="numeric">
-<label>رقم موبايل الطالب</label><input name="phone" inputmode="tel">
-<label>اسم الأب بالكامل</label><input name="father_name">
-<label>تليفون الأب</label><input name="father_phone" inputmode="tel">
-<label>تليفون الأم</label><input name="mother_phone" inputmode="tel">
-<label>العنوان بالتفصيل</label><textarea name="address" rows="2"></textarea>
-<label>البريد الموحد</label><input name="unified_email" dir="ltr" style="text-align:left">
-<label>باسورد البريد الموحد</label><input name="unified_password">
-<label>باسورد المنصة</label><input name="platform_password">
-<label>التخصص</label>
-<select name="specialization"><option value=""></option><option>حاسبات</option><option>إلكترونيات</option><option>تبريد وتكييف</option><option>آلات كهربية</option><option>تركيبات كهربية</option></select>
-<label>الفصل (مثال: أولى أول)</label><input name="class_name">
-<label>الصورة الشخصية</label><input id="photo" type="file" accept="image/*">
-<label>صورة البطاقة</label><input id="idphoto" type="file" accept="image/*">
+<div data-f="birth_date"><label>تاريخ الميلاد</label><input name="birth_date" type="date"></div>
+<div data-f="national_id"><label>الرقم القومي</label><input name="national_id" inputmode="numeric"></div>
+<div data-f="phone"><label>رقم موبايل الطالب</label><input name="phone" inputmode="tel"></div>
+<div data-f="father_name"><label>اسم الأب بالكامل</label><input name="father_name"></div>
+<div data-f="father_phone"><label>تليفون الأب</label><input name="father_phone" inputmode="tel"></div>
+<div data-f="mother_phone"><label>تليفون الأم</label><input name="mother_phone" inputmode="tel"></div>
+<div data-f="address"><label>العنوان بالتفصيل</label><textarea name="address" rows="2"></textarea></div>
+<div data-f="unified_email"><label>البريد الموحد</label><input name="unified_email" dir="ltr" style="text-align:left"></div>
+<div data-f="unified_password"><label>باسورد البريد الموحد</label><input name="unified_password"></div>
+<div data-f="platform_password"><label>باسورد المنصة</label><input name="platform_password"></div>
+<div data-f="specialization"><label>التخصص</label>
+<select name="specialization"><option value=""></option><option>حاسبات</option><option>إلكترونيات</option><option>تبريد وتكييف</option><option>آلات كهربية</option><option>تركيبات كهربية</option></select></div>
+<div data-f="class_name"><label>الفصل (مثال: أولى أول)</label><input name="class_name"></div>
+<div data-f="code"><label>كود الطالب</label><input name="code" inputmode="numeric"></div>
+<div data-f="status"><label>الحالة</label><input name="status"></div>
+<div data-f="fees"><label>المصروفات</label><input name="fees"></div>
+<div data-f="photo"><label>الصورة الشخصية</label><input id="photo" type="file" accept="image/*"></div>
+<div data-f="id_photo"><label>صورة البطاقة</label><input id="idphoto" type="file" accept="image/*"></div>
 <button type="submit" id="btn">إرسال البيانات</button>
 <div id="msg"></div>
 </form>
 <div class="stamp">برمجة م/ عمرو ابوسته — 01097993953</div>
 </div>
 <script>
+var q=new URLSearchParams(location.search);
+var sel=q.get("f");
+if(sel!==null){var keep=sel.split(",").filter(Boolean);
+document.querySelectorAll("[data-f]").forEach(function(el){if(keep.indexOf(el.getAttribute("data-f"))<0)el.remove()});}
+var ttl=q.get("t");if(ttl){document.querySelector("h2").textContent=ttl;document.title=ttl;}
 var ENDPOINT = "https://script.google.com/macros/s/AKfycbxFkuruJEEJYGLV_kdxDdp85sxFOtCHbPDF6Zy980nqCjA57u-ZREM-fBEqTbGPygf0HA/exec";
 function shrink(file){return new Promise(function(res){
   if(!file)return res("");
@@ -71,8 +79,8 @@ document.getElementById("f").addEventListener("submit",function(ev){
   var btn=document.getElementById("btn"),msg=document.getElementById("msg");
   btn.disabled=true;msg.className="";msg.textContent="جاري الإرسال... استنى شوية وما تقفلش الصفحة";
   var d={};new FormData(ev.target).forEach(function(v,k){d[k]=v});
-  Promise.all([shrink(document.getElementById("photo").files[0]),
-               shrink(document.getElementById("idphoto").files[0])])
+  Promise.all([shrink((document.getElementById("photo")||{}).files&&document.getElementById("photo").files[0]),
+               shrink((document.getElementById("idphoto")||{}).files&&document.getElementById("idphoto").files[0])])
   .then(function(p){
     d.photo_b64=p[0];d.id_photo_b64=p[1];
     return fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d),redirect:"follow"});
