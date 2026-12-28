@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بيانات طلاب طنطا الكهربية</title>
+<style>
+body{font-family:system-ui,sans-serif;background:linear-gradient(160deg,#04141f,#07304f 55%,#0b6e63);color:#eaf2f8;margin:0;padding:16px;min-height:100vh;box-sizing:border-box}
+.card{background:#0a243c;border:1px solid #1f4a66;border-radius:16px;padding:18px;max-width:560px;margin:auto;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+h2{margin:0 0 6px;font-size:22px}.muted{color:#9fc3d8;font-size:14px;line-height:1.7}
+label{display:block;margin:14px 0 5px;font-weight:bold}
+input,select,textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #1f8fd0;background:#0a2236;color:#fff;font-size:16px}
+input[type=file]{padding:9px}
+button{width:100%;padding:15px;margin-top:20px;border:0;border-radius:11px;background:#f97316;color:#fff;font-size:18px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.55}
+#msg{margin-top:14px;font-weight:bold;text-align:center;line-height:1.8}
+.ok{color:#4ade80}.err{color:#fca5a5}
+.stamp{text-align:center;color:#9fc3d8;font-size:13px;margin-top:16px}
+.req{color:#f97316}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>بيانات طلاب طنطا الكهربية</h2>
+<p class="muted">املأ بياناتك بدقة وارفع صورتك وصورة البطاقة. اسمك بالكامل واسم الأم بالكامل للتأكد من صاحب البيانات.</p>
+<form id="f">
+<label>اسم الطالب بالكامل <span class="req">*</span></label><input name="name" required autocomplete="name">
+<label>اسم الأم بالكامل <span class="req">*</span></label><input name="mother" required>
+<label>القسم <span class="req">*</span></label>
+<select name="section"><option>عام</option><option>خدمات</option><option>عمال</option></select>
+<label>الصف <span class="req">*</span></label>
+<select name="grade"><option value="1">الصف الأول</option><option value="2">الصف الثاني</option><option value="3">الصف الثالث</option></select>
+<label>تاريخ الميلاد</label><input name="birth_date" type="date">
+<label>الرقم القومي</label><input name="national_id" inputmode="numeric">
+<label>رقم موبايل الطالب</label><input name="phone" inputmode="tel">
+<label>اسم الأب بالكامل</label><input name="father_name">
+<label>تليفون الأب</label><input name="father_phone" inputmode="tel">
+<label>تليفون الأم</label><input name="mother_phone" inputmode="tel">
+<label>العنوان بالتفصيل</label><textarea name="address" rows="2"></textarea>
+<label>البريد الموحد</label><input name="unified_email" dir="ltr" style="text-align:left">
+<label>باسورد البريد الموحد</label><input name="unified_password">
+<label>باسورد المنصة</label><input name="platform_password">
+<label>التخصص</label>
+<select name="specialization"><option value=""></option><option>حاسبات</option><option>إلكترونيات</option><option>تبريد وتكييف</option><option>آلات كهربية</option><option>تركيبات كهربية</option></select>
+<label>الفصل (مثال: أولى أول)</label><input name="class_name">
+<label>الصورة الشخصية</label><input id="photo" type="file" accept="image/*">
+<label>صورة البطاقة</label><input id="idphoto" type="file" accept="image/*">
+<button type="submit" id="btn">إرسال البيانات</button>
+<div id="msg"></div>
+</form>
+<div class="stamp">برمجة م/ عمرو ابوسته — 01097993953</div>
+</div>
+<script>
+var ENDPOINT = "https://script.google.com/macros/s/AKfycbxFkuruJEEJYGLV_kdxDdp85sxFOtCHbPDF6Zy980nqCjA57u-ZREM-fBEqTbGPygf0HA/exec";
+function shrink(file){return new Promise(function(res){
+  if(!file)return res("");
+  var img=new Image();
+  img.onload=function(){
+    var s=Math.min(1,1200/Math.max(img.width,img.height));
+    var c=document.createElement("canvas");
+    c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(img.src);
+    res(c.toDataURL("image/jpeg",0.82).split(",")[1]);
+  };
+  img.onerror=function(){res("")};
+  img.src=URL.createObjectURL(file);
+});}
+document.getElementById("f").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  var btn=document.getElementById("btn"),msg=document.getElementById("msg");
+  btn.disabled=true;msg.className="";msg.textContent="جاري الإرسال... استنى شوية وما تقفلش الصفحة";
+  var d={};new FormData(ev.target).forEach(function(v,k){d[k]=v});
+  Promise.all([shrink(document.getElementById("photo").files[0]),
+               shrink(document.getElementById("idphoto").files[0])])
+  .then(function(p){
+    d.photo_b64=p[0];d.id_photo_b64=p[1];
+    return fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d),redirect:"follow"});
+  })
+  .then(function(r){return r.text()})
+  .then(function(t){
+    var j=null;try{j=JSON.parse(t)}catch(e){}
+    if(j&&j.ok){
+      msg.className="ok";msg.textContent="تم إرسال بياناتك بنجاح ✓";
+      ev.target.reset();
+    }else{
+      msg.className="err";
+      msg.textContent="حصلت مشكلة: "+((j&&j.error)||"الخادم ما ردش")+" — حاول تاني";
+    }
+    btn.disabled=false;
+  })
+  .catch(function(e){
+    msg.className="err";
+    msg.textContent="ما قدرناش نوصل للخادم. اتأكد من النت وحاول تاني.";
+    btn.disabled=false;
+  });
+});
+</script>
+</body>
+</html>
