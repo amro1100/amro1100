@@ -60,7 +60,21 @@ if(sel!==null){var keep=sel.split(",").filter(Boolean);
 document.querySelectorAll("[data-f]").forEach(function(el){if(keep.indexOf(el.getAttribute("data-f"))<0)el.remove()});}
 var ttl=q.get("t");if(ttl){document.querySelector("h2").textContent=ttl;document.title=ttl;}
 var ENDPOINT = "https://script.google.com/macros/s/AKfycbxFkuruJEEJYGLV_kdxDdp85sxFOtCHbPDF6Zy980nqCjA57u-ZREM-fBEqTbGPygf0HA/exec";
-function shrink(file){return new Promise(function(res){
+
+function autoCrop(c){try{var w=c.width,h=c.height,x=c.getContext("2d"),d=x.getImageData(0,0,w,h).data;
+function px(i,j){var o=(j*w+i)*4;return[d[o],d[o+1],d[o+2]]}
+var corners=[px(2,2),px(w-3,2),px(2,h-3),px(w-3,h-3)];
+var bg=[0,1,2].map(function(k){return corners.reduce(function(a,p){return a+p[k]},0)/4});
+var minX=w,minY=h,maxX=0,maxY=0,step=Math.max(1,Math.round(Math.min(w,h)/400));
+for(var j=0;j<h;j+=step)for(var i=0;i<w;i+=step){var p=px(i,j),diff=Math.abs(p[0]-bg[0])+Math.abs(p[1]-bg[1])+Math.abs(p[2]-bg[2]);
+ if(diff>70){if(i<minX)minX=i;if(j<minY)minY=j;if(i>maxX)maxX=i;if(j>maxY)maxY=j;}}
+if(maxX<=minX||maxY<=minY)return c;
+var m=Math.round(Math.min(w,h)*0.015);minX=Math.max(0,minX-m);minY=Math.max(0,minY-m);maxX=Math.min(w-1,maxX+m);maxY=Math.min(h-1,maxY+m);
+var cw=maxX-minX+1,ch=maxY-minY+1;
+if(cw*ch<w*h*0.35||cw*ch>w*h*0.97)return c;
+var out=document.createElement("canvas");out.width=cw;out.height=ch;out.getContext("2d").drawImage(c,minX,minY,cw,ch,0,0,cw,ch);return out;
+}catch(e){return c}}
+function shrink(file,doc){return new Promise(function(res){
   if(!file)return res("");
   var img=new Image();
   img.onload=function(){
@@ -69,18 +83,19 @@ function shrink(file){return new Promise(function(res){
     c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);
     URL.revokeObjectURL(img.src);
-    res(c.toDataURL("image/jpeg",0.82).split(",")[1]);
+    if(doc)c=autoCrop(c);res(c.toDataURL("image/jpeg",0.82).split(",")[1]);
   };
   img.onerror=function(){res("")};
   img.src=URL.createObjectURL(file);
 });}
+function shrinkDoc(f){return shrink(f,true)}
 document.getElementById("f").addEventListener("submit",function(ev){
   ev.preventDefault();
   var btn=document.getElementById("btn"),msg=document.getElementById("msg");
   btn.disabled=true;msg.className="";msg.textContent="جاري الإرسال... استنى شوية وما تقفلش الصفحة";
   var d={};new FormData(ev.target).forEach(function(v,k){d[k]=v});
   Promise.all([shrink((document.getElementById("photo")||{}).files&&document.getElementById("photo").files[0]),
-               shrink((document.getElementById("idphoto")||{}).files&&document.getElementById("idphoto").files[0])])
+               shrinkDoc((document.getElementById("idphoto")||{}).files&&document.getElementById("idphoto").files[0])])
   .then(function(p){
     d.photo_b64=p[0];d.id_photo_b64=p[1];
     return fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d),redirect:"follow"});
