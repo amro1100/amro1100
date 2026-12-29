@@ -77,16 +77,25 @@ var cw=maxX-minX+1,ch=maxY-minY+1;
 if(cw*ch<w*h*0.35||cw*ch>w*h*0.97)return c;
 var out=document.createElement("canvas");out.width=cw;out.height=ch;out.getContext("2d").drawImage(c,minX,minY,cw,ch,0,0,cw,ch);return out;
 }catch(e){return c}}
+
+async function faceCrop(c){try{
+ if(window.FaceDetector){var faces=await new FaceDetector({fastMode:true}).detect(c);
+  if(faces&&faces.length){var b=faces[0].boundingBox,cx=b.x+b.width/2,cy=b.y+b.height/2,size=Math.max(b.width,b.height)*2.6;
+   size=Math.min(size,c.width,c.height);var x=Math.max(0,Math.min(c.width-size,cx-size/2)),y=Math.max(0,Math.min(c.height-size,cy-size*0.42));
+   var o=document.createElement("canvas");o.width=o.height=Math.round(size);o.getContext("2d").drawImage(c,x,y,size,size,0,0,size,size);return o;}}
+ var size=Math.min(c.width,c.height),x=(c.width-size)/2,y=Math.max(0,Math.min(c.height-size,c.height*0.08));
+ var o2=document.createElement("canvas");o2.width=o2.height=Math.round(size);o2.getContext("2d").drawImage(c,x,y,size,size,0,0,size,size);return o2;
+}catch(e){return c}}
 function shrink(file,max,q,doc){return new Promise(function(res){
   if(!file)return res("");
   var img=new Image();
-  img.onload=function(){
+  img.onload=async function(){
     var s=Math.min(1,(max||1200)/Math.max(img.width,img.height));
     var c=document.createElement("canvas");
     c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);
     URL.revokeObjectURL(img.src);
-    if(doc)c=autoCrop(c);res(c.toDataURL("image/jpeg",q||0.82).split(",")[1]);
+    if(doc==true)c=autoCrop(c);else if(doc=="face")c=await faceCrop(c);res(c.toDataURL("image/jpeg",q||0.82).split(",")[1]);
   };
   img.onerror=function(){res("")};img.src=URL.createObjectURL(file);
 });}
@@ -96,7 +105,7 @@ document.getElementById("f").addEventListener("submit",function(ev){
   var btn=document.getElementById("btn"),msg=document.getElementById("msg");
   btn.disabled=true;msg.className="";msg.textContent="جاري الإرسال... استنى شوية وما تقفلش الصفحة";
   var d={kind:"teacher"};new FormData(ev.target).forEach(function(v,k){d[k]=v});
-  Promise.all([shrink(fileOf("photo")),shrink(fileOf("idphoto"),1200,0.85,true),shrink(fileOf("idback"),1200,0.85,true),shrink(fileOf("ahwal"),2000,0.88,true)])
+  Promise.all([shrink(fileOf("photo"),1200,0.85,"face"),shrink(fileOf("idphoto"),1200,0.85,true),shrink(fileOf("idback"),1200,0.85,true),shrink(fileOf("ahwal"),2000,0.88,true)])
   .then(function(p){
     d.photo_b64=p[0];d.id_photo_b64=p[1];d.id_back_b64=p[2];d.ahwal_b64=p[3];
     return fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d),redirect:"follow"});
