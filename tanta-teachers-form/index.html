@@ -50,6 +50,7 @@ button:disabled{opacity:.55}
 <div data-f="photo"><label>الصورة الشخصية</label><input id="photo" type="file" accept="image/*"></div>
 <div data-f="id_photo"><label>صورة البطاقة — الوجه الأمامي</label><input id="idphoto" type="file" accept="image/*"></div>
 <div data-f="id_back"><label>صورة البطاقة — الوجه الخلفي</label><input id="idback" type="file" accept="image/*"></div>
+<div data-f="ahwal"><label>صحيفة الأحوال</label><input id="ahwal" type="file" accept="image/*"></div>
 <button type="submit" id="btn">إرسال البيانات</button>
 <div id="msg"></div>
 </form>
@@ -62,16 +63,16 @@ if(sel!==null){var keep=sel.split(",").filter(Boolean);
 document.querySelectorAll("[data-f]").forEach(function(el){if(keep.indexOf(el.getAttribute("data-f"))<0)el.remove()});}
 var ttl=q.get("t");if(ttl){document.querySelector("h2").textContent=ttl;document.title=ttl;}
 var ENDPOINT = "https://script.google.com/macros/s/AKfycbxFkuruJEEJYGLV_kdxDdp85sxFOtCHbPDF6Zy980nqCjA57u-ZREM-fBEqTbGPygf0HA/exec";
-function shrink(file){return new Promise(function(res){
+function shrink(file,max,q){return new Promise(function(res){
   if(!file)return res("");
   var img=new Image();
   img.onload=function(){
-    var s=Math.min(1,1200/Math.max(img.width,img.height));
+    var s=Math.min(1,(max||1200)/Math.max(img.width,img.height));
     var c=document.createElement("canvas");
     c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);
     URL.revokeObjectURL(img.src);
-    res(c.toDataURL("image/jpeg",0.82).split(",")[1]);
+    res(c.toDataURL("image/jpeg",q||0.82).split(",")[1]);
   };
   img.onerror=function(){res("")};img.src=URL.createObjectURL(file);
 });}
@@ -81,9 +82,9 @@ document.getElementById("f").addEventListener("submit",function(ev){
   var btn=document.getElementById("btn"),msg=document.getElementById("msg");
   btn.disabled=true;msg.className="";msg.textContent="جاري الإرسال... استنى شوية وما تقفلش الصفحة";
   var d={kind:"teacher"};new FormData(ev.target).forEach(function(v,k){d[k]=v});
-  Promise.all([shrink(fileOf("photo")),shrink(fileOf("idphoto")),shrink(fileOf("idback"))])
+  Promise.all([shrink(fileOf("photo")),shrink(fileOf("idphoto")),shrink(fileOf("idback")),shrink(fileOf("ahwal"),2000,0.88)])
   .then(function(p){
-    d.photo_b64=p[0];d.id_photo_b64=p[1];d.id_back_b64=p[2];
+    d.photo_b64=p[0];d.id_photo_b64=p[1];d.id_back_b64=p[2];d.ahwal_b64=p[3];
     return fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d),redirect:"follow"});
   })
   .then(function(r){return r.text()})
